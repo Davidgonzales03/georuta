@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoRuta · Mapa interactivo</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Mapa -->
+  <div id="map"></div>
+
+  <!-- Panel lateral -->
+  <aside id="sidebar" class="sidebar">
+    <header class="sidebar-header">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+      </div>
+      <div class="brand">
+        <h1>GeoRuta</h1>
+        <p>Mapa interactivo · OpenStreetMap</p>
+      </div>
+      <button id="toggle-sidebar" class="icon-btn" title="Contraer / expandir panel" aria-label="Contraer panel">▾</button>
+    </header>
+
+    <!-- Buscador -->
+    <div class="search-wrap">
+      <div class="search-field">
+        <input id="search-input" type="text" placeholder="Buscar lugar, dirección o «lat, lng»" autocomplete="off" aria-label="Buscar lugares">
+        <button id="search-clear" class="icon-btn" title="Limpiar búsqueda" hidden>✕</button>
+        <button id="search-btn" class="search-go" title="Buscar" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+        </button>
+      </div>
+      <ul id="search-results" class="results" hidden></ul>
+    </div>
+
+    <div class="panel-body">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="route">🧭 Cómo llegar</button>
+        <button class="tab" data-tab="markers">📍 Marcadores <span id="markers-count" class="count">0</span></button>
+        <button class="tab" data-tab="help">ℹ️ Ayuda</button>
+      </nav>
+
+      <!-- Rutas -->
+      <section id="panel-route" class="panel">
+        <div class="route-inputs">
+          <div class="route-field">
+            <span class="dot dot-a">A</span>
+            <input id="origin-input" type="text" placeholder="Origen (escribe y pulsa Enter)" autocomplete="off">
+            <button id="origin-locate" class="icon-btn" title="Usar mi ubicación como origen">◎</button>
+          </div>
+          <ul id="origin-results" class="results" hidden></ul>
+
+          <div class="route-field">
+            <span class="dot dot-b">B</span>
+            <input id="dest-input" type="text" placeholder="Destino (escribe y pulsa Enter)" autocomplete="off">
+            <button id="swap-btn" class="icon-btn" title="Intercambiar origen y destino">⇅</button>
+          </div>
+          <ul id="dest-results" class="results" hidden></ul>
+        </div>
+
+        <div class="modes" role="radiogroup" aria-label="Medio de transporte">
+          <button class="mode active" data-mode="car">🚗 Auto</button>
+          <button class="mode" data-mode="bike">🚲 Bici</button>
+          <button class="mode" data-mode="foot">🚶 A pie</button>
+        </div>
+
+        <div class="route-actions">
+          <button id="route-btn" class="btn btn-primary">Trazar ruta</button>
+          <button id="route-clear" class="btn btn-ghost">Limpiar</button>
+        </div>
+
+        <p class="hint">También puedes hacer clic en el mapa y elegir «Desde aquí» o «Hasta aquí». Los puntos A y B se pueden arrastrar.</p>
+
+        <div id="route-summary" class="route-summary" hidden></div>
+        <ol id="route-steps" class="steps"></ol>
+      </section>
+
+      <!-- Marcadores -->
+      <section id="panel-markers" class="panel" hidden>
+        <p id="markers-empty" class="empty">Aún no tienes marcadores.<br>Haz clic en el mapa y pulsa «📍 Guardar».</p>
+        <ul id="markers-list" class="item-list"></ul>
+        <button id="markers-clear" class="btn btn-ghost btn-block" hidden>Eliminar todos</button>
+      </section>
+
+      <!-- Ayuda -->
+      <section id="panel-help" class="panel" hidden>
+        <ul class="help-list">
+          <li><b>Mover el mapa:</b> arrastra con el ratón o el dedo.</li>
+          <li><b>Zoom:</b> rueda del ratón, botones + / − o pellizco.</li>
+          <li><b>Buscar:</b> escribe un lugar o dirección y pulsa Enter. También acepta coordenadas: <code>-16.5, -68.15</code>.</li>
+          <li><b>Coordenadas:</b> la barra inferior muestra la latitud/longitud del cursor (clic para copiar).</li>
+          <li><b>Marcadores:</b> clic en el mapa → «📍 Guardar». Se pueden arrastrar, renombrar y eliminar.</li>
+          <li><b>Mi ubicación:</b> botón ◎ del mapa. Primero la app te pregunta y luego el navegador pide permiso.</li>
+          <li><b>Rutas:</b> define A y B y elige auto, bici o a pie.</li>
+          <li><b>Capas:</b> cambia entre calles, relieve y satélite (botón de capas).</li>
+          <li><b>Atajo:</b> pulsa <kbd>/</kbd> para ir al buscador.</li>
+        </ul>
+        <h4>Datos y licencias</h4>
+        <p class="small">Mapas © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL). Teselas: OpenStreetMap France y Esri.
+          Búsqueda: <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>.
+          Rutas: <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a> vía <a href="https://routing.openstreetmap.de" target="_blank" rel="noopener">FOSSGIS</a>.
+          Relieve: OpenTopoMap (CC-BY-SA). Satélite: © Esri.
+          Librería: <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> (BSD-2).</p>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Coordenadas -->
+  <div id="coord-bar" class="coord-bar" title="Clic para copiar las coordenadas">
+    <span class="coord-label" id="coord-label">Centro</span>
+    <span id="coord-dec">—</span>
+    <span id="coord-dms" class="coord-dms"></span>
+    <span class="sep">|</span>
+    <span id="zoom-level">Zoom —</span>
+  </div>
+
+  <!-- Permiso de ubicación -->
+  <div id="geo-modal" class="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="geo-title">
+      <div class="modal-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
+      </div>
+      <h2 id="geo-title">¿Usar tu ubicación?</h2>
+      <p>GeoRuta quiere usar tu ubicación para mostrarte en el mapa. Si aceptas, el navegador te pedirá permiso.</p>
+      <p class="small">Tu ubicación no se guarda.</p>
+      <div class="modal-actions">
+        <button id="geo-no" class="btn btn-ghost" type="button">No, gracias</button>
+        <button id="geo-yes" class="btn btn-primary" type="button">Sí, continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Avisos -->
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
